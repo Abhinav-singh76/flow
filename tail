@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+contract HeadsOrTails {
+    address public owner;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    enum Choice { Heads, Tails }
+
+    event GameResult(address player, bool win, uint amountWon);
+
+    function play(Choice _guess) public payable {
+        require(msg.value > 0, "Bet some Ether to play");
+
+        // Pseudo-random result (not secure, just for fun/demo)
+        uint random = uint(keccak256(abi.encodePacked(block.timestamp, msg.sender))) % 2;
+        Choice result = Choice(random);
+
+        if (_guess == result) {
+            uint prize = msg.value * 2;
+            require(address(this).balance >= prize, "Not enough funds in contract");
+            payable(msg.sender).transfer(prize);
+            emit GameResult(msg.sender, true, prize);
+        } else {
+            emit GameResult(msg.sender, false, 0);
+        }
+    }
+
+    // Allow contract to receive Ether for funding the game
+    receive() external payable {}
+
+    // Withdraw funds by owner
+    function withdraw(uint _amount) public {
+        require(msg.sender == owner, "Only owner can withdraw");
+        payable(owner).transfer(_amount);
+    }
+
+    function getBalance() public view returns (uint) {
+        return address(this).balance;
+    }
+}
